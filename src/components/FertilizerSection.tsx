@@ -21,6 +21,44 @@ import {
   Info,
 } from 'lucide-react';
 import { saveDocument, deleteDocument } from '../lib/firebase';
+import { findFertilizerPrice, masterUnitPrice } from '../data/fertilizerPrices';
+
+export interface ResolvedPrice {
+  price: number; // 円/袋（税別）
+  bagKg: number; // 規格 kg/袋
+  source: 'manual' | 'master' | 'self';
+  provisional?: boolean; // 新値未定のため旧値で計算
+  tentative?: boolean; // 仮当て
+  productName?: string; // 価格表の商品名
+}
+
+/** 肥料の実効単価を解決する（手入力 > 2026年価格マスタ > 未設定） */
+export function resolveFertilizerPrice(fert: Fertilizer): ResolvedPrice | null {
+  if (typeof fert.pricePerBag === 'number' && fert.pricePerBag > 0) {
+    return { price: fert.pricePerBag, bagKg: fert.bagKg || 20, source: 'manual' };
+  }
+  const entry = findFertilizerPrice(fert.name);
+  if (!entry) return null;
+  if (entry.selfMade) {
+    return { price: 0, bagKg: fert.bagKg || entry.bagKg, source: 'self', productName: entry.productName };
+  }
+  const price = masterUnitPrice(entry);
+  if (price == null) return null;
+  return {
+    price,
+    bagKg: fert.bagKg || entry.bagKg,
+    source: 'master',
+    provisional: entry.provisional,
+    tentative: entry.tentative,
+    productName: entry.productName,
+  };
+}
+
+/** 金額（税別）: 重量kg ÷ 規格kg × 単価 */
+export function fertilizerCost(totalKg: number, resolved: ResolvedPrice | null): number | null {
+  if (!resolved || resolved.bagKg <= 0) return null;
+  return (totalKg / resolved.bagKg) * resolved.price;
+}
 
 interface FertilizerSectionProps {
   fertilizers: Fertilizer[];
@@ -102,6 +140,16 @@ export const FertilizerSection: React.FC<FertilizerSectionProps> = ({
 
   // 圃場選択モード時の実際の面積・必要総重量・袋数計算
   const currentTan = selectedField ? convertToTan(selectedField.areaValue, selectedField.unit) : 0;
+
+  // 肥料費の合算（税別）。単価は手入力 > 2026年価格マスタの順で解決する
+  const per10aCost = activeFertilizers.reduce((s, f) => {
+    const c = fertilizerCost(f.amountPer10a, resolveFertilizerPrice(f));
+    return s + (c ?? 0);
+  }, 0);
+  const unpricedNames = activeFertilizers
+    .filter((f) => !resolveFertilizerPrice(f))
+    .map((f) => f.name);
+  const fieldTotalCost = per10aCost * currentTan;
 
   // プリセット追加
   const handleAddPreset = (preset: Omit<Fertilizer, 'id' | 'amountPer10a'>) => {
@@ -354,6 +402,11 @@ export const FertilizerSection: React.FC<FertilizerSectionProps> = ({
           const fieldFertKg = isFieldMode ? currentTan * fert.amountPer10a : 0;
           const fieldFertBags = isFieldMode ? calculateBags(fieldFertKg) : 0;
 
+          // 単価（2026年価格マスタ or 手入力）と金額
+          const resolved = resolveFertilizerPrice(fert);
+          const per10aFertCost = fertilizerCost(fert.amountPer10a, resolved);
+          const fieldFertCost = isFieldMode ? fertilizerCost(fieldFertKg, resolved) : null;
+
           return (
             <div
               key={fert.id}
@@ -526,6 +579,68 @@ export const FertilizerSection: React.FC<FertilizerSectionProps> = ({
                 </div>
               </div>
 
+              {/* Price Row (2026年価格マスタ連携) */}
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-3">
+                <div className="sm:col-span-8 bg-white p-2.5 rounded-lg border border-gray-200 flex flex-wrap items-end gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 mb-1">単価 (円/袋・税別)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={fert.pricePerBag ?? ''}
+                      placeholder={resolved ? String(resolved.price) : '未設定'}
+                      onChange={(e) =>
+                        handleUpdate(fert.id, 'pricePerBag', e.target.value === '' ? undefined : parseFloat(e.target.value) || 0)
+                      }
+                      className="w-32 text-base font-black p-1 text-right rounded border border-gray-300 bg-white focus:outline-none focus:border-emerald-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 mb-1">規格 (kg/袋)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.1"
+                      value={fert.bagKg ?? ''}
+                      placeholder={resolved ? String(resolved.bagKg) : '20'}
+                      onChange={(e) =>
+                        handleUpdate(fert.id, 'bagKg', e.target.value === '' ? undefined : parseFloat(e.target.value) || 0)
+                      }
+                      className="w-24 text-base font-black p-1 text-right rounded border border-gray-300 bg-white focus:outline-none focus:border-emerald-600"
+                    />
+                  </div>
+                  <div className="text-xs font-bold pb-1">
+                    {resolved ? (
+                      resolved.source === 'self' ? (
+                        <span className="px-2 py-1 rounded bg-slate-200 text-slate-700">自作（単価0円）</span>
+                      ) : (
+                        <span className="flex flex-wrap items-center gap-1">
+                          <span className="px-2 py-1 rounded bg-emerald-100 text-emerald-800 border border-emerald-300">
+                            {resolved.source === 'manual' ? '手入力の単価' : `2026価格表: ${resolved.productName}`}
+                          </span>
+                          {resolved.provisional && (
+                            <span className="px-2 py-1 rounded bg-amber-100 text-amber-800 border border-amber-300">新値未定・旧値で計算</span>
+                          )}
+                          {resolved.tentative && (
+                            <span className="px-2 py-1 rounded bg-amber-100 text-amber-800 border border-amber-300">仮当て</span>
+                          )}
+                        </span>
+                      )
+                    ) : (
+                      <span className="px-2 py-1 rounded bg-red-50 text-red-600 border border-red-200">価格未設定（金額に含まれません）</span>
+                    )}
+                  </div>
+                </div>
+                <div className="sm:col-span-4 bg-amber-50 p-2.5 rounded-lg border border-amber-200">
+                  <label className="block text-xs font-bold text-gray-700 mb-1">反当り金額 (税別)</label>
+                  <div className="text-xl font-black text-amber-800 text-right">
+                    {per10aFertCost != null ? `¥${formatNum(Math.round(per10aFertCost), 0)}` : '―'}
+                  </div>
+                  <span className="text-[10px] text-gray-500 font-bold block text-right">/ 10a（税込 ¥{per10aFertCost != null ? formatNum(Math.round(per10aFertCost * 1.1), 0) : '―'}）</span>
+                </div>
+              </div>
+
               {/* Single Fertilizer Breakdown */}
               <div className="bg-emerald-900/10 p-2.5 rounded-lg text-xs flex flex-wrap justify-between items-center gap-2 font-bold text-gray-800">
                 <div className="flex items-center gap-2">
@@ -546,6 +661,9 @@ export const FertilizerSection: React.FC<FertilizerSectionProps> = ({
                     <span className="bg-amber-400 text-slate-950 px-1.5 py-0.2 rounded text-2xs font-black">
                       {fieldFertBags} 袋
                     </span>
+                    {fieldFertCost != null && (
+                      <span className="text-amber-300">約 ¥{formatNum(Math.round(fieldFertCost), 0)} (税別)</span>
+                    )}
                   </div>
                 )}
               </div>
@@ -693,6 +811,35 @@ export const FertilizerSection: React.FC<FertilizerSectionProps> = ({
             )}
           </div>
         </div>
+
+        {/* 肥料費合計（2026年価格マスタ連携） */}
+        <div className="mt-3 pt-3 border-t border-gray-700/50 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm font-black flex items-center gap-1.5">
+            <span>💰</span>
+            {isFieldMode && selectedField ? (
+              <span>【{selectedField.name}】肥料費合計</span>
+            ) : (
+              <span>反当り(10a) 肥料費合計</span>
+            )}
+          </span>
+          <div className="text-right">
+            <span className="text-xl sm:text-2xl font-black text-amber-300">
+              ¥{formatNum(Math.round(isFieldMode ? fieldTotalCost : per10aCost), 0)}
+            </span>
+            <span className="text-xs ml-1 opacity-80">(税別)</span>
+            <span className="text-xs ml-2 opacity-80">
+              税込 ¥{formatNum(Math.round((isFieldMode ? fieldTotalCost : per10aCost) * 1.1), 0)}
+            </span>
+            {isFieldMode && (
+              <span className="text-2xs text-slate-400 block">反当り ¥{formatNum(Math.round(per10aCost), 0)} (税別)</span>
+            )}
+          </div>
+        </div>
+        {unpricedNames.length > 0 && (
+          <p className="text-2xs mt-1.5 text-amber-200/90 font-bold">
+            ※ 価格未設定のため金額に含まれていない肥料: {unpricedNames.join('、')}
+          </p>
+        )}
       </div>
 
       {/* Saved Custom Fertilizer List */}

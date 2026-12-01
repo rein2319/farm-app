@@ -9,6 +9,8 @@ export interface Fertilizer {
   mg: number; // マグネシウム Magnesium %
   ca: number; // カルシウム Calcium %
   amountPer10a: number; // 反当り(10a)施肥量 (kg)
+  pricePerBag?: number; // 単価 (円/袋・税別)。未設定時は2026年価格マスタを名前で参照
+  bagKg?: number; // 規格 (kg/袋)。未設定時はマスタ値、それも無ければ20
 }
 
 export interface Field {
