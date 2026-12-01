@@ -1,0 +1,112 @@
+{
+  "entities": {
+    "workLogs": {
+      "title": "WorkLog",
+      "description": "Farm work log records",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string" },
+        "fieldName": { "type": "string" },
+        "workType": { "type": "string" },
+        "materials": { "type": "string" },
+        "weather": { "type": "string" },
+        "temperature": { "type": "string" },
+        "humidity": { "type": "string" },
+        "notes": { "type": "string" },
+        "photos": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["id", "date", "workType"]
+    },
+    "tasks": {
+      "title": "TaskItem",
+      "description": "Weekly tasks and todo items",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "dueDate": { "type": "string" },
+        "priority": { "type": "string" },
+        "status": { "type": "string" },
+        "fieldName": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["id", "title"]
+    },
+    "staffLogs": {
+      "title": "StaffWorkLog",
+      "description": "Staff and hired labor work hours and wages",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string" },
+        "staffName": { "type": "string" },
+        "startTime": { "type": "string" },
+        "endTime": { "type": "string" },
+        "breakHours": { "type": "number" },
+        "workHours": { "type": "number" },
+        "hourlyWage": { "type": "number" },
+        "totalPay": { "type": "number" },
+        "fieldName": { "type": "string" },
+        "workContent": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["id", "date", "staffName", "workContent"]
+    },
+    "fields": {
+      "title": "Field",
+      "description": "Agricultural field area and crop details",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "areaValue": { "type": "number" },
+        "unit": { "type": "string" },
+        "areaInTan": { "type": "number" },
+        "areaInHa": { "type": "number" },
+        "areaInSqm": { "type": "number" },
+        "cropType": { "type": "string" },
+        "notes": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" }
+      },
+      "required": ["id", "name", "areaValue", "unit"]
+    },
+    "fertilizers": {
+      "title": "Fertilizer",
+      "description": "Fertilizer presets and custom formulations",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "n": { "type": "number" },
+        "p": { "type": "number" },
+        "k": { "type": "number" },
+        "price": { "type": "number" },
+        "weight": { "type": "number" },
+        "isCustom": { "type": "boolean" }
+      },
+      "required": ["id", "name"]
+    },
+    "agriMaterials": {
+      "title": "AgriMaterial",
+      "description": "Registered agricultural materials, pesticides, seeds, and supplies",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "unit": { "type": "string" },
+        "standardDose": { "type": "string" },
+        "manufacturer": { "type": "string" },
+        "stock": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["id", "name", "category"]
+    }
+  }
+}

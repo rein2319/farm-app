@@ -1,0 +1,10 @@
+{
+  "name": "農作業記録 ＆ 施肥設計一体型システム",
+  "description": "現在地から天気・気温・湿度を自動取得する農作業記録機能と、複数肥料対応の施肥設計・圃場別袋数計算ツール",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
