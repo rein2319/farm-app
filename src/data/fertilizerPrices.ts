@@ -33,6 +33,10 @@ export const FERTILIZER_PRICES_2026: FertilizerPriceEntry[] = [
   { productName: '醗酵ケイフンペレット', bagKg: 15, unitLabel: '15kg（特価）', price: 600, oldPrice: 600, aliases: [] },
   { productName: 'みのり苦土生石灰', bagKg: 20, unitLabel: '20kg（特価）', price: 1306, oldPrice: 1306, aliases: [] },
   { productName: 'キーゼライト粉状', bagKg: 20, unitLabel: '20kg', price: 3234, oldPrice: 3234, aliases: [] },
+  // キーゼライト（粒）: 住商アグリビジネス請求書の単価（2026年・税別）
+  { productName: 'キーゼライト粒状', bagKg: 20, unitLabel: '20kg', price: 3180, aliases: ['キーゼライト（粒）', 'キーゼライト粒'] },
+  // オーガニックスター銅: 価格表に無く、住商アグリビジネス請求書の単価（2026年・税別、209袋購入）
+  { productName: 'オーガニックスター銅', bagKg: 20, unitLabel: '20kg', price: 3820, aliases: ['オーガニックスター銅'] },
   { productName: 'みのりまっとフレコン（無肥料）', bagKg: 500, unitLabel: '500kg（特価）', price: 24750, oldPrice: 23250, aliases: [] },
   { productName: 'みのりまっと（無肥料）', bagKg: 20, unitLabel: '20kg（特価）', price: 990, oldPrice: 930, aliases: [] },
   { productName: 'オオタニさんのM水稲培土', bagKg: 1000, unitLabel: 'フレコン1000L（特価）', price: 36000, oldPrice: 32760, aliases: [] },
